@@ -3,7 +3,7 @@
 ### 1. Download
 
 ```
-git clone https://github.com/FoxyBooi/Campus-Design-Assignment
+git clone https://github.com/FoxyBooi/Lab6
 ```
 ### 2. Run
 
