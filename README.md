@@ -5,24 +5,13 @@
 ```
 git clone https://github.com/FoxyBooi/Campus-Design-Assignment
 ```
-
-### 2. Build The Images (from downloaded directory)
-
-```
-docker build -t custom-juiceshop:latest ./images/juiceshop
-```
-
-```
-docker build -t custom-waf:latest ./images/modsec
-```
-
-### 3. Run
+### 2. Run
 
 ```
 sudo clab deploy -t lab.clab.yml
 ```
 
-### 4. Test
+### 3. Test
 
 
 - Test 1, Expected Result: 200
