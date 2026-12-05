@@ -1,0 +1,76 @@
+name: wg-hub-spoke
+
+topology:
+  nodes:
+    isp:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - apk add --no-cache tcpdump iproute2
+        # TODO: Configure eth1 (192.0.2.1/24), eth2 (198.51.100.1/24), eth3 (203.0.113.1/24), and enable IPv4 forwarding
+
+    hq-gw:
+      kind: linux
+      image: alpine:latest
+      binds:
+        - ./keys:/tmp/keys
+      exec:
+        - apk add --no-cache wireguard-tools tcpdump iproute2
+        # TODO: Configure eth1 (10.10.0.1/24), eth2 (192.0.2.2/24), default route via 192.0.2.1, and IPv4 forwarding
+        # TODO: Generate /tmp/keys/hq-gw.key & /tmp/keys/hq-gw.pub if missing; wait for spoke .pub files
+        # TODO: Create wg0 (172.31.0.1/24) on UDP port 51820 and configure BOTH branch-east and branch-west peers
+        # TODO: Add static routes for 10.20.0.0/24 and 10.30.0.0/24 via wg0
+
+    branch-east:
+      kind: linux
+      image: alpine:latest
+      binds:
+        - ./keys:/tmp/keys
+      exec:
+        - apk add --no-cache wireguard-tools tcpdump iproute2
+        # TODO: Configure eth1 (10.20.0.1/24), eth2 (198.51.100.2/24), default route via 198.51.100.1, and IPv4 forwarding
+        # TODO: Generate /tmp/keys/branch-east.key & /tmp/keys/branch-east.pub if missing; wait for /tmp/keys/hq-gw.pub
+        # TODO: Create wg0 (172.31.0.2/24) and peer with hq-gw (192.0.2.2:51820) allowing 172.31.0.0/24, 10.10.0.0/24, and 10.30.0.0/24
+        # TODO: Add static routes for HQ (10.10.0.0/24) and Branch West (10.30.0.0/24) via wg0
+
+    branch-west:
+      kind: linux
+      image: alpine:latest
+      binds:
+        - ./keys:/tmp/keys
+      exec:
+        - apk add --no-cache wireguard-tools tcpdump iproute2
+        # TODO: Configure eth1 (10.30.0.1/24), eth2 (203.0.113.2/24), default route via 203.0.113.1, and IPv4 forwarding
+        # TODO: Generate /tmp/keys/branch-west.key & /tmp/keys/branch-west.pub if missing; wait for /tmp/keys/hq-gw.pub
+        # TODO: Create wg0 (172.31.0.3/24) and peer with hq-gw (192.0.2.2:51820) allowing 172.31.0.0/24, 10.10.0.0/24, and 10.20.0.0/24
+        # TODO: Add static routes for HQ (10.10.0.0/24) and Branch East (10.20.0.0/24) via wg0
+
+    hq-server:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - apk add --no-cache curl python3 tcpdump iproute2
+        # TODO: Configure eth1 (10.10.0.100/24) and default route via 10.10.0.1
+        - sh -c 'echo '''{"hub":"hq-server","vpn":"operational"}''' > /tmp/status.json && nohup python3 -m http.server 8080 --bind 0.0.0.0 -d /tmp >/tmp/http.log 2>&1 &'
+
+    host-east:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - apk add --no-cache curl tcpdump iproute2
+        # TODO: Configure eth1 (10.20.0.10/24) and default route via 10.20.0.1
+
+    host-west:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - apk add --no-cache curl tcpdump iproute2
+        # TODO: Configure eth1 (10.30.0.10/24) and default route via 10.30.0.1
+
+  links:
+    - endpoints: ["hq-server:eth1", "hq-gw:eth1"]
+    - endpoints: ["hq-gw:eth2", "isp:eth1"]
+    - endpoints: ["isp:eth2", "branch-east:eth2"]
+    - endpoints: ["isp:eth3", "branch-west:eth2"]
+    - endpoints: ["branch-east:eth1", "host-east:eth1"]
+    - endpoints: ["branch-west:eth1", "host-west:eth1"]
